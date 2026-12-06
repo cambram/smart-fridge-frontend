@@ -38,6 +38,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scan/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Scan */
+        post: operations["undo_scan_api_scan_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scan-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scan Events */
+        get: operations["list_scan_events_api_scan_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -83,7 +117,8 @@ export interface paths {
         /** List Products */
         get: operations["list_products_api_products_get"];
         put?: never;
-        post?: never;
+        /** Create Product */
+        post: operations["create_product_api_products_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -100,7 +135,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Product */
+        delete: operations["delete_product_api_products__product_id__delete"];
         options?: never;
         head?: never;
         /** Update Product */
@@ -117,7 +153,8 @@ export interface paths {
         /** List Inventory */
         get: operations["list_inventory_api_inventory_get"];
         put?: never;
-        post?: never;
+        /** Add Items */
+        post: operations["add_items_api_inventory_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -184,6 +221,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** InventoryCreate */
+        InventoryCreate: {
+            /** Product Id */
+            product_id: number;
+            location?: components["schemas"]["Location"] | null;
+            /**
+             * Qty
+             * @default 1
+             */
+            qty: number;
+        };
         /** InventoryItem */
         InventoryItem: {
             /** Id */
@@ -213,7 +261,7 @@ export interface components {
          * ItemStatus
          * @enum {string}
          */
-        ItemStatus: "in_stock" | "consumed" | "discarded";
+        ItemStatus: "in_stock" | "consumed" | "discarded" | "voided";
         /**
          * Location
          * @enum {string}
@@ -269,6 +317,77 @@ export interface components {
              */
             updated_at?: string;
         };
+        /** ProductCreate */
+        ProductCreate: {
+            /** Name */
+            name: string;
+            /** Brand */
+            brand?: string | null;
+            /** Kcal 100G */
+            kcal_100g?: number | null;
+            /** Protein 100G */
+            protein_100g?: number | null;
+            /** Carbs 100G */
+            carbs_100g?: number | null;
+            /** Fat 100G */
+            fat_100g?: number | null;
+            /** Pack Size G */
+            pack_size_g?: number | null;
+            default_location?: components["schemas"]["Location"] | null;
+            /** Shelf Life Fridge Days */
+            shelf_life_fridge_days?: number | null;
+            /** Shelf Life Freezer Days */
+            shelf_life_freezer_days?: number | null;
+            /** Shelf Life Pantry Days */
+            shelf_life_pantry_days?: number | null;
+            /** Barcode */
+            barcode?: string | null;
+        };
+        /** ProductOut */
+        ProductOut: {
+            /** Id */
+            id?: number | null;
+            /** Barcode */
+            barcode?: string;
+            /** Name */
+            name?: string;
+            /** Brand */
+            brand?: string | null;
+            /** Kcal 100G */
+            kcal_100g?: number | null;
+            /** Protein 100G */
+            protein_100g?: number | null;
+            /** Carbs 100G */
+            carbs_100g?: number | null;
+            /** Fat 100G */
+            fat_100g?: number | null;
+            /** Pack Size G */
+            pack_size_g?: number | null;
+            default_location?: components["schemas"]["Location"];
+            /** Shelf Life Fridge Days */
+            shelf_life_fridge_days?: number | null;
+            /** Shelf Life Freezer Days */
+            shelf_life_freezer_days?: number | null;
+            /** Shelf Life Pantry Days */
+            shelf_life_pantry_days?: number | null;
+            status?: components["schemas"]["ProductStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at?: string;
+            /** Times Scanned */
+            times_scanned: number;
+            /** Last Scanned At */
+            last_scanned_at: string | null;
+            /** In Stock */
+            in_stock: number;
+        };
         /**
          * ProductStatus
          * @enum {string}
@@ -298,6 +417,26 @@ export interface components {
             /** Shelf Life Pantry Days */
             shelf_life_pantry_days?: number | null;
         };
+        /** ScanEventOut */
+        ScanEventOut: {
+            /** Id */
+            id: number;
+            /** Barcode */
+            barcode: string;
+            mode: components["schemas"]["Mode"];
+            result: components["schemas"]["ScanResult"];
+            /** Item Id */
+            item_id: number | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Undone At */
+            undone_at: string | null;
+            /** Product Name */
+            product_name: string | null;
+        };
         /** ScanIn */
         ScanIn: {
             /** Barcode */
@@ -318,7 +457,15 @@ export interface components {
          * ScanResult
          * @enum {string}
          */
-        ScanResult: "added" | "removed" | "unknown" | "not_in_stock";
+        ScanResult: "added" | "removed" | "unknown" | "not_in_stock" | "mode_changed" | "bad_card";
+        /** UndoOut */
+        UndoOut: {
+            /** Event Id */
+            event_id: number;
+            result: components["schemas"]["ScanResult"];
+            /** Item Id */
+            item_id: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -381,6 +528,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanOutcome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_scan_api_scan_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoOut"];
+                };
+            };
+        };
+    };
+    list_scan_events_api_scan_events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanEventOut"][];
                 };
             };
             /** @description Validation Error */
@@ -484,8 +682,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Product"][];
+                    "application/json": components["schemas"]["ProductOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_api_products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_product_api_products__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -547,6 +807,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_items_api_inventory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

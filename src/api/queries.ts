@@ -5,21 +5,12 @@ import type { components } from "./types";
 type Schemas = components["schemas"];
 export type Location = Schemas["Location"];
 export type Mode = Schemas["Mode"];
-export type ScanOutcome = Omit<Schemas["ScanOutcome"], "result"> & {
-  result: Schemas["ScanOutcome"]["result"] | "mode_changed" | "bad_card";
-};
+export type ScanOutcome = Schemas["ScanOutcome"];
 // The generated schema marks these optional (SQLModel defaults); the API always returns them.
-export type Product = Schemas["Product"] & { id: number; times_scanned: number; last_scanned_at: string | null; in_stock: number };
-export type ScanEvent = {
-  id: number;
-  barcode: string;
-  mode: string;
-  result: "added" | "removed" | "unknown" | "not_in_stock";
-  item_id: number | null;
-  at: string;
-  undone_at: string | null;
-  product_name: string | null;
-};
+export type Product = Schemas["Product"] & { id: number } & Required<
+  Pick<Schemas["ProductOut"], "times_scanned" | "last_scanned_at" | "in_stock">
+>;
+export type ScanEvent = Schemas["ScanEventOut"];
 export type InventoryItem = Schemas["InventoryItem"] & { id: number; scanned_in_at: string };
 export type ProductPatch = Partial<
   Pick<
@@ -54,7 +45,7 @@ export const useUpdateItem = () =>
     api<InventoryItem>("PATCH", `/inventory/${id}`, patch));
 export const useUpdateProduct = () =>
   useAction(({ id, ...patch }: { id: number } & ProductPatch) => api<Product>("PATCH", `/products/${id}`, patch));
-export const useUndo = () => useAction(() => api<{ event_id: number; result: string; item_id: number }>("POST", "/scan/undo"));
+export const useUndo = () => useAction(() => api<Schemas["UndoOut"]>("POST", "/scan/undo"));
 export const useDeleteProduct = () => useAction((id: number) => api<null>("DELETE", `/products/${id}`));
 export const useCreateProduct = () =>
   useAction((body: ProductPatch & { name: string; barcode?: string }) => api<Product>("POST", "/products", body));
