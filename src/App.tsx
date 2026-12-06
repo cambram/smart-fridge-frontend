@@ -3,6 +3,7 @@ import { useInventory, useProducts, type Location } from "./api/queries";
 import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
 import ScanPanel from "./components/ScanPanel";
+import Library from "./components/Library";
 import PendingQueue from "./components/PendingQueue";
 import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
@@ -19,7 +20,7 @@ export default function App() {
   const items = useInventory().data ?? [];
   const [location, setLocation] = useState<Location>("fridge");
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<"inventory" | "pending">("inventory");
+  const [tab, setTab] = useState<"inventory" | "pending" | "library">("inventory");
   const [openId, setOpenId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
 
@@ -51,14 +52,16 @@ export default function App() {
     <div className="app">
       <section className="main" aria-label="Inventory">
         <Header live={live} />
+        {tab !== "pending" && (
+          <div className="searchrow">
+            <label className="search">
+              <span className="sr">Search</span>
+              <input placeholder={tab === "library" ? "Find a product…" : "Find an item…"} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+          </div>
+        )}
         {tab === "inventory" ? (
           <>
-            <div className="searchrow">
-              <label className="search">
-                <span className="sr">Search</span>
-                <input placeholder="Find an item…" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-            </div>
             <nav className="chips" aria-label="Location">
               {LOCATIONS.map((l) => (
                 <button key={l} className="chip" aria-pressed={l === location} onClick={() => setLocation(l)}>
@@ -70,11 +73,14 @@ export default function App() {
               <InventoryList title={cap(location)} stock={stock} soon={soon} searching={!!q} onOpen={setOpenId} />
             </div>
           </>
+        ) : tab === "library" ? (
+          <div className="scroll"><Library products={products.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} onEdit={setEditId} /></div>
         ) : (
           <div className="scroll"><PendingQueue pending={pending} items={items} onEdit={setEditId} /></div>
         )}
         <nav className="bottom" aria-label="Sections">
           <button className="tab" aria-current={tab === "inventory" ? "page" : undefined} onClick={() => setTab("inventory")}>Inventory</button>
+          <button className="tab" aria-current={tab === "library" ? "page" : undefined} onClick={() => setTab("library")}>Library</button>
           <button className="tab" aria-current={tab === "pending" ? "page" : undefined} onClick={() => setTab("pending")}>
             Needs details {pending.length > 0 && <span className="badge">{pending.length}</span>}
           </button>

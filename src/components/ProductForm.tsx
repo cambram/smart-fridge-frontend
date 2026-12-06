@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useUpdateProduct, type Location, type Product, type ProductPatch } from "../api/queries";
+import { useDeleteProduct, useUpdateProduct, type Location, type Product, type ProductPatch } from "../api/queries";
 import { cap } from "../format";
 import { useModal } from "./useModal";
 
@@ -14,6 +14,7 @@ export default function ProductForm({ product, inStock, onClose }: Props) {
   const ref = useModal();
   const [error, setError] = useState("");
   const update = useUpdateProduct();
+  const del = useDeleteProduct();
   const pending = product.status === "pending";
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -34,6 +35,16 @@ export default function ProductForm({ product, inStock, onClose }: Props) {
       onClose();
     } catch (err) {
       setError((err as Error).message);
+    }
+  }
+
+  async function remove() {
+    if (!confirm(`Delete ${product.name || product.barcode}?`)) return;
+    try {
+      await del.mutateAsync(product.id);
+      onClose();
+    } catch (err) {
+      setError((err as Error).message); // 409 detail: it still has inventory rows
     }
   }
 
@@ -78,6 +89,7 @@ export default function ProductForm({ product, inStock, onClose }: Props) {
           <p className="hint" style={{ fontSize: 12 }}>#{product.id} · barcode {product.barcode} · {inStock} in stock</p>
         </div>
         <div className="dlg-f">
+          <button type="button" className="btn danger" style={{ marginRight: "auto" }} onClick={remove} disabled={del.isPending}>Delete</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn primary" disabled={update.isPending}>Save</button>
         </div>
