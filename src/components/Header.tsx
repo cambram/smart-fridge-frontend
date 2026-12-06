@@ -3,8 +3,8 @@ import { useHealth, useMode, useSetMode, type Mode } from "../api/queries";
 const MODES: Mode[] = ["add", "remove", "freezer"];
 const HINT: Record<Mode, string> = {
   add: "Scans add items to their usual location.",
-  remove: "Next scan is removed (oldest first), then back to Add.",
-  freezer: "Next scan goes to the freezer, then back to Add.",
+  remove: "Remove mode. Back to Add after 60 s without a scan.",
+  freezer: "Freezer mode. Back to Add after 60 s without a scan.",
 };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 

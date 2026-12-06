@@ -5,9 +5,21 @@ import type { components } from "./types";
 type Schemas = components["schemas"];
 export type Location = Schemas["Location"];
 export type Mode = Schemas["Mode"];
-export type ScanOutcome = Schemas["ScanOutcome"];
+export type ScanOutcome = Omit<Schemas["ScanOutcome"], "result"> & {
+  result: Schemas["ScanOutcome"]["result"] | "mode_changed" | "bad_card";
+};
 // The generated schema marks these optional (SQLModel defaults); the API always returns them.
-export type Product = Schemas["Product"] & { id: number };
+export type Product = Schemas["Product"] & { id: number; times_scanned: number; last_scanned_at: string | null; in_stock: number };
+export type ScanEvent = {
+  id: number;
+  barcode: string;
+  mode: string;
+  result: "added" | "removed" | "unknown" | "not_in_stock";
+  item_id: number | null;
+  at: string;
+  undone_at: string | null;
+  product_name: string | null;
+};
 export type InventoryItem = Schemas["InventoryItem"] & { id: number; scanned_in_at: string };
 export type ProductPatch = Partial<
   Pick<
@@ -21,6 +33,8 @@ export type Health = { status: string; db: string; mode: Mode; scanner?: "connec
 export const useProducts = () => useQuery({ queryKey: ["products"], queryFn: () => api<Product[]>("GET", "/products") });
 export const useInventory = () =>
   useQuery({ queryKey: ["inventory"], queryFn: () => api<InventoryItem[]>("GET", "/inventory?status=in_stock") });
+export const useScanEvents = () =>
+  useQuery({ queryKey: ["scan-events"], queryFn: () => api<ScanEvent[]>("GET", "/scan-events?limit=20") });
 export const useMode = () => useQuery({ queryKey: ["mode"], queryFn: () => api<{ mode: Mode }>("GET", "/mode") });
 export const useHealth = () =>
   useQuery({ queryKey: ["health"], queryFn: () => api<Health>("GET", "/health"), refetchInterval: 15_000 });
@@ -40,3 +54,10 @@ export const useUpdateItem = () =>
     api<InventoryItem>("PATCH", `/inventory/${id}`, patch));
 export const useUpdateProduct = () =>
   useAction(({ id, ...patch }: { id: number } & ProductPatch) => api<Product>("PATCH", `/products/${id}`, patch));
+export const useUndo = () => useAction(() => api<{ event_id: number; result: string; item_id: number }>("POST", "/scan/undo"));
+export const useDeleteProduct = () => useAction((id: number) => api<null>("DELETE", `/products/${id}`));
+export const useCreateProduct = () =>
+  useAction((body: ProductPatch & { name: string; barcode?: string }) => api<Product>("POST", "/products", body));
+export const useAddItems = () =>
+  useAction((body: { product_id: number; location?: Location; qty: number }) =>
+    api<InventoryItem[]>("POST", "/inventory", body));

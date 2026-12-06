@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useInventory, useProducts, type Location } from "./api/queries";
 import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
@@ -6,6 +6,7 @@ import ScanPanel from "./components/ScanPanel";
 import PendingQueue from "./components/PendingQueue";
 import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
+import Toast, { type ToastMsg } from "./components/Toast";
 import { cap } from "./format";
 import { daysLeft, freshness, groupStock } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
@@ -21,6 +22,10 @@ export default function App() {
   const [tab, setTab] = useState<"inventory" | "pending">("inventory");
   const [openId, setOpenId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
+
+  const [toast, setToast] = useState<ToastMsg | null>(null);
+  const notify = (text: string, kind: "ok" | "bad" = "ok") => setToast({ text, kind, n: Date.now() });
+  const clearToast = useCallback(() => setToast(null), []);
 
   const q = query.trim().toLowerCase();
   const stock = groupStock(products, items, location).filter(
@@ -75,7 +80,7 @@ export default function App() {
           </button>
         </nav>
       </section>
-      <ScanPanel />
+      <ScanPanel notify={notify} />
       {sheetProduct && (
         <ItemSheet
           product={sheetProduct}
@@ -92,6 +97,7 @@ export default function App() {
           onClose={() => setEditId(null)}
         />
       )}
+      <Toast msg={toast} onDone={clearToast} />
     </div>
   );
 }
