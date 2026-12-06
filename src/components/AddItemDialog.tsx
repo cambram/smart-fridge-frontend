@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useAddItems, useCreateProduct, type Location, type Product } from "../api/queries";
-import { cap } from "../format";
+import { cap, dateToIso, localDate } from "../format";
 import { useModal } from "./useModal";
 
 const LOCATIONS: Location[] = ["fridge", "freezer", "pantry"];
 const LEFTOVER = "leftover";
+const inDays = (n: number) => localDate(new Date(Date.now() + n * 864e5).toISOString());
 
 type Props = { products: Product[]; onClose: () => void; onAdded: (msg: string) => void };
 
@@ -17,6 +18,7 @@ export default function AddItemDialog({ products, onClose, onAdded }: Props) {
   const [dish, setDish] = useState("");
   const [loc, setLoc] = useState<"" | Location>("");
   const [qty, setQty] = useState("1");
+  const [expiry, setExpiry] = useState(inDays(3)); // leftovers keep about 3 days
   const [error, setError] = useState("");
 
   const f = filter.trim().toLowerCase();
@@ -34,9 +36,11 @@ export default function AddItemDialog({ products, onClose, onAdded }: Props) {
     try {
       // ponytail: a failed second call leaves an item-less leftover product; delete it in the Library.
       const product = leftover
-        ? await create.mutateAsync({ name: `Leftover: ${dish.trim()}`, shelf_life_fridge_days: 3, default_location: "fridge" })
+        ? await create.mutateAsync({ name: `Leftover: ${dish.trim()}`, default_location: "fridge" })
         : products.find((p) => p.id === Number(pid))!;
-      const items = await add.mutateAsync({ product_id: product.id, location: loc || undefined, qty: n });
+      const items = await add.mutateAsync({
+        product_id: product.id, location: loc || undefined, qty: n, expires_at: expiry ? dateToIso(expiry) : undefined,
+      });
       onAdded(`Added ${n} × ${product.name} to ${items[0]?.location ?? (loc || product.default_location)}`);
       onClose();
     } catch (err) {
@@ -57,7 +61,7 @@ export default function AddItemDialog({ products, onClose, onAdded }: Props) {
             <input placeholder="Type to filter…" autoComplete="off" value={filter} onChange={(e) => setFilter(e.target.value)} />
           </label>
           <label className="f">Product
-            <select size={6} value={pid} onChange={(e) => setPid(e.target.value)} aria-label="Product">
+            <select size={6} value={pid} onChange={(e) => { setPid(e.target.value); setExpiry(e.target.value === LEFTOVER ? inDays(3) : ""); }} aria-label="Product">
               <option value={LEFTOVER}>＋ Leftover…</option>
               {shown.map((p) => <option key={p.id} value={p.id}>{p.name}{p.brand ? ` · ${p.brand}` : ""}</option>)}
             </select>
@@ -78,6 +82,9 @@ export default function AddItemDialog({ products, onClose, onAdded }: Props) {
               <input type="number" min="1" max="20" value={qty} onChange={(e) => setQty(e.target.value)} />
             </label>
           </div>
+          <label className="f">Expiry date on the pack <span style={{ fontWeight: 400, color: "var(--mute)" }}>— optional</span>
+            <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+          </label>
         </div>
         <div className="dlg-f">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>

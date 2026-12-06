@@ -1,5 +1,5 @@
 import type { Product } from "../api/queries";
-import { ago, initials } from "../format";
+import { ago, cap, initials } from "../format";
 
 type Props = { products: Product[]; onEdit: (id: number) => void; onImport: () => void };
 
@@ -9,7 +9,7 @@ export default function Library({ products, onEdit, onImport }: Props) {
     <>
       <div className="section-h"><span>Library · {sorted.length}</span>
         <button className="btn sm" onClick={onImport}>Import nutrition CSV</button></div>
-      <p className="hint">Every barcode you've scanned. Tap one to change its name, usual location, shelf life or nutrition.</p>
+      <p className="hint">Every barcode you've scanned. Tap one to change its name, usual location or nutrition.</p>
       {sorted.length === 0 && <div className="empty"><b>No products</b>Nothing matches.</div>}
       <div className="list">
         {sorted.map((p) => (
@@ -21,9 +21,7 @@ export default function Library({ products, onEdit, onImport }: Props) {
                 #{p.id} · {p.barcode} · scanned {p.times_scanned}×{p.last_scanned_at && `, last ${ago(p.last_scanned_at)}`} · {p.in_stock} in stock
               </small>
             </span>
-            <span className="pill info" title="Shelf life: fridge / freezer / pantry">
-              {p.shelf_life_fridge_days ?? "–"}d · {p.shelf_life_freezer_days ?? "–"}d · {p.shelf_life_pantry_days ?? "–"}d
-            </span>
+            <span className="pill info" title="Usually kept in">{cap(p.default_location)}</span>
             <span className="kcal">
               {p.kcal_100g != null ? <>{p.kcal_100g} kcal<small>P {p.protein_100g ?? "–"} · C {p.carbs_100g ?? "–"} · F {p.fat_100g ?? "–"}</small></> : <small>No nutrition</small>}
             </span>

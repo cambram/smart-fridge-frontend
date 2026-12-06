@@ -231,6 +231,8 @@ export interface components {
              * @default 1
              */
             qty: number;
+            /** Expires At */
+            expires_at?: string | null;
         };
         /** InventoryItem */
         InventoryItem: {
@@ -246,6 +248,8 @@ export interface components {
             scanned_in_at?: string;
             /** Expires At */
             expires_at?: string | null;
+            /** Frozen At */
+            frozen_at?: string | null;
             /** @default in_stock */
             status: components["schemas"]["ItemStatus"];
             /** Removed At */
@@ -298,12 +302,6 @@ export interface components {
             pack_size_g?: number | null;
             /** @default fridge */
             default_location: components["schemas"]["Location"];
-            /** Shelf Life Fridge Days */
-            shelf_life_fridge_days?: number | null;
-            /** Shelf Life Freezer Days */
-            shelf_life_freezer_days?: number | null;
-            /** Shelf Life Pantry Days */
-            shelf_life_pantry_days?: number | null;
             /** @default pending */
             status: components["schemas"]["ProductStatus"];
             /**
@@ -334,12 +332,6 @@ export interface components {
             /** Pack Size G */
             pack_size_g?: number | null;
             default_location?: components["schemas"]["Location"] | null;
-            /** Shelf Life Fridge Days */
-            shelf_life_fridge_days?: number | null;
-            /** Shelf Life Freezer Days */
-            shelf_life_freezer_days?: number | null;
-            /** Shelf Life Pantry Days */
-            shelf_life_pantry_days?: number | null;
             /** Barcode */
             barcode?: string | null;
         };
@@ -364,12 +356,6 @@ export interface components {
             /** Pack Size G */
             pack_size_g?: number | null;
             default_location?: components["schemas"]["Location"];
-            /** Shelf Life Fridge Days */
-            shelf_life_fridge_days?: number | null;
-            /** Shelf Life Freezer Days */
-            shelf_life_freezer_days?: number | null;
-            /** Shelf Life Pantry Days */
-            shelf_life_pantry_days?: number | null;
             status?: components["schemas"]["ProductStatus"];
             /**
              * Created At
@@ -410,12 +396,6 @@ export interface components {
             /** Pack Size G */
             pack_size_g?: number | null;
             default_location?: components["schemas"]["Location"] | null;
-            /** Shelf Life Fridge Days */
-            shelf_life_fridge_days?: number | null;
-            /** Shelf Life Freezer Days */
-            shelf_life_freezer_days?: number | null;
-            /** Shelf Life Pantry Days */
-            shelf_life_pantry_days?: number | null;
         };
         /** ScanEventOut */
         ScanEventOut: {

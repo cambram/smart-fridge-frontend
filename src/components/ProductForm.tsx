@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { useDeleteProduct, useUpdateProduct, type Location, type Product, type ProductPatch } from "../api/queries";
-import { cap } from "../format";
+import {
+  useDeleteProduct, useUpdateItem, useUpdateProduct,
+  type InventoryItem, type Location, type Product, type ProductPatch,
+} from "../api/queries";
+import { cap, dateToIso } from "../format";
 import { useModal } from "./useModal";
 
 const LOCATIONS: Location[] = ["fridge", "freezer", "pantry"];
@@ -8,13 +11,16 @@ const NUTRITION = [
   ["kcal_100g", "kcal"], ["protein_100g", "Protein (g)"], ["carbs_100g", "Carbs (g)"], ["fat_100g", "Fat (g)"], ["pack_size_g", "Pack size (g)"],
 ] as const;
 
-type Props = { product: Product; inStock: number; onClose: () => void };
+type Props = { product: Product; items: InventoryItem[]; onClose: () => void };
 
-export default function ProductForm({ product, inStock, onClose }: Props) {
+export default function ProductForm({ product, items, onClose }: Props) {
   const ref = useModal();
   const [error, setError] = useState("");
   const update = useUpdateProduct();
   const del = useDeleteProduct();
+  const updateItem = useUpdateItem();
+  // Packs scanned in without a date yet, e.g. the one that created this pending product.
+  const undated = items.filter((i) => !i.expires_at);
   const pending = product.status === "pending";
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -24,14 +30,11 @@ export default function ProductForm({ product, inStock, onClose }: Props) {
     const name = str("name");
     if (!name) return setError("Give the product a name so you can find it later.");
     const patch: ProductPatch = { name, brand: str("brand"), default_location: str("default_location") as Location };
-    for (const l of LOCATIONS) {
-      const days = Number(str(`shelf_life_${l}_days`));
-      if (!Number.isInteger(days) || days < 1) return setError(`${cap(l)} shelf life must be a whole number of days, at least 1.`);
-      patch[`shelf_life_${l}_days`] = days;
-    }
     for (const [k] of NUTRITION) patch[k] = str(k) === "" ? null : Math.max(0, Number(str(k)));
     try {
       await update.mutateAsync({ id: product.id, ...patch });
+      const expiry = str("expires_at");
+      if (expiry) await Promise.all(undated.map((i) => updateItem.mutateAsync({ id: i.id, expires_at: dateToIso(expiry) })));
       onClose();
     } catch (err) {
       setError((err as Error).message);
@@ -66,16 +69,14 @@ export default function ProductForm({ product, inStock, onClose }: Props) {
               </select>
             </label>
           </div>
-          <fieldset>
-            <legend>Shelf life (days)</legend>
-            <div className="grid3">
-              {LOCATIONS.map((l) => (
-                <label className="f" key={l}>{cap(l)}
-                  <input name={`shelf_life_${l}_days`} type="number" min="1" defaultValue={product[`shelf_life_${l}_days`] ?? ""} />
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          {undated.length > 0 && (
+            <label className="f">Expiry date on the pack
+              <input name="expires_at" type="date" />
+              <small className="hint">
+                Sets the date on {undated.length === 1 ? "the 1 item" : `the ${undated.length} items`} in stock without one.
+              </small>
+            </label>
+          )}
           <fieldset>
             <legend>Nutrition per 100 g <span style={{ fontWeight: 400, color: "var(--mute)" }}>— optional</span></legend>
             <div className="grid2">
@@ -86,12 +87,12 @@ export default function ProductForm({ product, inStock, onClose }: Props) {
               ))}
             </div>
           </fieldset>
-          <p className="hint" style={{ fontSize: 12 }}>#{product.id} · barcode {product.barcode} · {inStock} in stock</p>
+          <p className="hint" style={{ fontSize: 12 }}>#{product.id} · barcode {product.barcode} · {items.length} in stock</p>
         </div>
         <div className="dlg-f">
           <button type="button" className="btn danger" style={{ marginRight: "auto" }} onClick={remove} disabled={del.isPending}>Delete</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" disabled={update.isPending}>Save</button>
+          <button className="btn primary" disabled={update.isPending || updateItem.isPending}>Save</button>
         </div>
       </form>
     </dialog>

@@ -1,7 +1,10 @@
 import type { InventoryItem, Location, Product } from "./api/queries.ts";
 
-export type Freshness = "ok" | "warn" | "bad" | "none"; // none = no expiry yet (pending)
-export type ProductStock = { product: Product; items: InventoryItem[]; soonest: Date | null };
+export type Freshness = "ok" | "warn" | "bad" | "none" | "frozen"; // none = no expiry date entered
+export type ProductStock = { product: Product; items: InventoryItem[]; soonest: Date | null; frozen: boolean };
+
+/** Below -18 °C food keeps indefinitely, so a frozen item's printed expiry no longer applies. */
+export const isFrozen = (i: InventoryItem) => i.location === "freezer";
 
 const DAY = 864e5;
 
@@ -20,7 +23,7 @@ export function freshness(days: number | null): Freshness {
 }
 
 export function freshnessLabel(days: number | null): string {
-  if (days === null) return "No expiry yet";
+  if (days === null) return "No expiry date";
   if (days < 0) return `Expired ${-days}d ago`;
   if (days === 0) return "Use today";
   if (days <= 3) return `${days} day${days > 1 ? "s" : ""} left`;
@@ -39,11 +42,12 @@ export function groupStock(products: Product[], items: InventoryItem[], location
   for (const product of products) {
     const its = byProduct.get(product.id);
     if (!its) continue;
-    const times = its.flatMap((i) => (i.expires_at ? [new Date(i.expires_at).getTime()] : []));
-    stock.push({ product, items: its, soonest: times.length ? new Date(Math.min(...times)) : null });
+    const times = its.flatMap((i) => (i.expires_at && !isFrozen(i) ? [new Date(i.expires_at).getTime()] : []));
+    stock.push({ product, items: its, soonest: times.length ? new Date(Math.min(...times)) : null, frozen: its.every(isFrozen) });
   }
-  // Undated (pending) products sort last.
+  // Undated and frozen products sort last.
   return stock.sort((a, b) => (a.soonest?.getTime() ?? Infinity) - (b.soonest?.getTime() ?? Infinity));
 }
 
-export const stockFreshness = (s: ProductStock): Freshness => freshness(daysLeft(s.soonest));
+export const stockFreshness = (s: ProductStock): Freshness => (s.frozen ? "frozen" : freshness(daysLeft(s.soonest)));
+export const stockLabel = (s: ProductStock) => (s.frozen ? "Frozen" : freshnessLabel(daysLeft(s.soonest)));

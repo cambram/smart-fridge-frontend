@@ -16,7 +16,7 @@ export type ProductPatch = Partial<
   Pick<
     Product,
     | "name" | "brand" | "kcal_100g" | "protein_100g" | "carbs_100g" | "fat_100g" | "pack_size_g"
-    | "default_location" | "shelf_life_fridge_days" | "shelf_life_freezer_days" | "shelf_life_pantry_days"
+    | "default_location"
   >
 >;
 export type Health = { status: string; db: string; mode: Mode; scanner?: "connected" | "disconnected" | "disabled" };
@@ -50,5 +50,5 @@ export const useDeleteProduct = () => useAction((id: number) => api<null>("DELET
 export const useCreateProduct = () =>
   useAction((body: ProductPatch & { name: string; barcode?: string }) => api<Product>("POST", "/products", body));
 export const useAddItems = () =>
-  useAction((body: { product_id: number; location?: Location; qty: number }) =>
+  useAction((body: { product_id: number; location?: Location; qty: number; expires_at?: string }) =>
     api<InventoryItem[]>("POST", "/inventory", body));

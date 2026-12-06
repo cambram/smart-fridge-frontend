@@ -11,7 +11,7 @@ import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
 import Toast, { type ToastMsg } from "./components/Toast";
 import { cap } from "./format";
-import { daysLeft, freshness, groupStock } from "./freshness";
+import { daysLeft, freshness, groupStock, isFrozen } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
 
 const LOCATIONS: Location[] = ["fridge", "freezer", "pantry"];
@@ -41,7 +41,7 @@ export default function App() {
     .flatMap((i) => {
       const product = byId.get(i.product_id);
       const f = freshness(daysLeft(i.expires_at));
-      return product && i.expires_at && (f === "warn" || f === "bad")
+      return product && i.expires_at && !isFrozen(i) && (f === "warn" || f === "bad")
         ? [{ product, location: i.location, scannedInAt: i.scanned_in_at, expiresAt: i.expires_at }]
         : [];
     })
@@ -103,7 +103,7 @@ export default function App() {
         <ProductForm
           key={editProduct.id}
           product={editProduct}
-          inStock={items.filter((i) => i.product_id === editProduct.id).length}
+          items={items.filter((i) => i.product_id === editProduct.id)}
           onClose={() => setEditId(null)}
         />
       )}

@@ -1,5 +1,5 @@
 import type { Location, Product } from "../api/queries";
-import { daysLeft, freshness, freshnessLabel, stockFreshness, type ProductStock } from "../freshness";
+import { daysLeft, freshness, freshnessLabel, stockFreshness, stockLabel, type ProductStock } from "../freshness";
 import { cap, fmtDate, initials } from "../format";
 
 const packKcal = (p: Product) =>
@@ -46,7 +46,6 @@ export default function InventoryList({ title, stock, soon, searching, onOpen }:
           {stock.map((s) => {
             const { product: p, items } = s;
             const kcal = packKcal(p);
-            const days = daysLeft(s.soonest);
             return (
               <button key={p.id} className="row" onClick={() => onOpen(p.id)}>
                 <span className={`tile ${items[0].location}`}>
@@ -60,7 +59,7 @@ export default function InventoryList({ title, stock, soon, searching, onOpen }:
                   </div>
                   <small>{p.brand || cap(items[0].location)}{items.length > 1 ? ` · ${items.length} in stock` : ""}</small>
                 </span>
-                <span className={`pill ${stockFreshness(s)}`}>{freshnessLabel(days)}</span>
+                <span className={`pill ${stockFreshness(s)}`}>{stockLabel(s)}</span>
                 <span className="kcal">
                   {kcal ? <>{kcal.toLocaleString("en-ZA")} kcal<small>per pack</small></> : <small>No nutrition</small>}
                 </span>
