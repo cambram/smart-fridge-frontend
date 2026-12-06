@@ -7,12 +7,16 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: "http://localhost:8000",
-        // Send SSE headers right away; otherwise the dev proxy holds them until the first event.
-        configure: (proxy) =>
+        // SSE through the dev proxy: send headers right away, and end the response when the backend dies.
+        configure: (proxy) => {
+          // Backend down: drop the socket instead of answering 500, which would stop EventSource retrying.
+          proxy.on("error", (_, req) => req.socket.destroy());
           proxy.on("proxyRes", (proxyRes, _, res) => {
             for (const [k, v] of Object.entries(proxyRes.headers)) if (v !== undefined) res.setHeader(k, v);
             res.flushHeaders();
-          }),
+            proxyRes.on("close", () => res.end()); // propagate a dead backend so EventSource sees the drop
+          });
+        },
       },
     },
   },

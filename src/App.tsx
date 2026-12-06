@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useInventory, useProducts, type Location } from "./api/queries";
 import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
+import ScanPanel from "./components/ScanPanel";
 import PendingQueue from "./components/PendingQueue";
 import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
@@ -74,9 +75,7 @@ export default function App() {
           </button>
         </nav>
       </section>
-      <aside className="side" aria-label="Scanner">
-        <div className="side-h"><h2>Scanning</h2></div>
-      </aside>
+      <ScanPanel />
       {sheetProduct && (
         <ItemSheet
           product={sheetProduct}
