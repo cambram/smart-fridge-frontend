@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useInventory, useProducts, type Location } from "./api/queries";
 import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
+import PendingQueue from "./components/PendingQueue";
+import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
 import { cap } from "./format";
 import { daysLeft, freshness, groupStock } from "./freshness";
@@ -15,7 +17,9 @@ export default function App() {
   const items = useInventory().data ?? [];
   const [location, setLocation] = useState<Location>("fridge");
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"inventory" | "pending">("inventory");
   const [openId, setOpenId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
 
   const q = query.trim().toLowerCase();
   const stock = groupStock(products, items, location).filter(
@@ -33,28 +37,42 @@ export default function App() {
     .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))
     .slice(0, 8);
 
+  const pending = products.filter((p) => p.status === "pending");
   const sheetProduct = openId === null ? undefined : byId.get(openId);
+  const editProduct = editId === null ? undefined : byId.get(editId);
 
   return (
     <div className="app">
       <section className="main" aria-label="Inventory">
         <Header live={live} />
-        <div className="searchrow">
-          <label className="search">
-            <span className="sr">Search</span>
-            <input placeholder="Find an item…" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-        </div>
-        <nav className="chips" aria-label="Location">
-          {LOCATIONS.map((l) => (
-            <button key={l} className="chip" aria-pressed={l === location} onClick={() => setLocation(l)}>
-              {cap(l)}<small>{items.filter((i) => i.location === l).length}</small>
-            </button>
-          ))}
+        {tab === "inventory" ? (
+          <>
+            <div className="searchrow">
+              <label className="search">
+                <span className="sr">Search</span>
+                <input placeholder="Find an item…" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+            </div>
+            <nav className="chips" aria-label="Location">
+              {LOCATIONS.map((l) => (
+                <button key={l} className="chip" aria-pressed={l === location} onClick={() => setLocation(l)}>
+                  {cap(l)}<small>{items.filter((i) => i.location === l).length}</small>
+                </button>
+              ))}
+            </nav>
+            <div className="scroll">
+              <InventoryList title={cap(location)} stock={stock} soon={soon} searching={!!q} onOpen={setOpenId} />
+            </div>
+          </>
+        ) : (
+          <div className="scroll"><PendingQueue pending={pending} items={items} onEdit={setEditId} /></div>
+        )}
+        <nav className="bottom" aria-label="Sections">
+          <button className="tab" aria-current={tab === "inventory" ? "page" : undefined} onClick={() => setTab("inventory")}>Inventory</button>
+          <button className="tab" aria-current={tab === "pending" ? "page" : undefined} onClick={() => setTab("pending")}>
+            Needs details {pending.length > 0 && <span className="badge">{pending.length}</span>}
+          </button>
         </nav>
-        <div className="scroll">
-          <InventoryList title={cap(location)} stock={stock} soon={soon} searching={!!q} onOpen={setOpenId} />
-        </div>
       </section>
       <aside className="side" aria-label="Scanner">
         <div className="side-h"><h2>Scanning</h2></div>
@@ -64,7 +82,15 @@ export default function App() {
           product={sheetProduct}
           items={items.filter((i) => i.product_id === sheetProduct.id)}
           onClose={() => setOpenId(null)}
-          onEdit={() => setOpenId(null)}
+          onEdit={() => { setEditId(sheetProduct.id); setOpenId(null); }}
+        />
+      )}
+      {editProduct && (
+        <ProductForm
+          key={editProduct.id}
+          product={editProduct}
+          inStock={items.filter((i) => i.product_id === editProduct.id).length}
+          onClose={() => setEditId(null)}
         />
       )}
     </div>
