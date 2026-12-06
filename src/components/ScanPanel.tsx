@@ -12,9 +12,9 @@ const RESULT: Record<ScanOutcome["result"], string> = {
 };
 const UNDOABLE = ["added", "unknown", "removed"];
 
-type Props = { notify: (text: string, kind?: "ok" | "bad") => void };
+type Props = { onAdd: () => void; notify: (text: string, kind?: "ok" | "bad") => void };
 
-export default function ScanPanel({ notify }: Props) {
+export default function ScanPanel({ onAdd, notify }: Props) {
   const mode = useMode().data?.mode ?? "add";
   const scan = useScan();
   const undo = useUndo();
@@ -79,6 +79,7 @@ export default function ScanPanel({ notify }: Props) {
       <div className="side-f">
         <div className="actions">
           <button className="btn" disabled={!undoable || undo.isPending} onClick={doUndo}>Undo last scan</button>
+          <button className="btn primary" onClick={onAdd}>Add item</button>
         </div>
       </div>
     </aside>
