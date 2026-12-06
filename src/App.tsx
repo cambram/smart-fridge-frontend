@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useInventory, useProducts, type Location } from "./api/queries";
 import Header from "./components/Header";
+import ItemSheet from "./components/ItemSheet";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
 import { cap } from "./format";
 import { daysLeft, freshness, groupStock } from "./freshness";
@@ -14,7 +15,7 @@ export default function App() {
   const items = useInventory().data ?? [];
   const [location, setLocation] = useState<Location>("fridge");
   const [query, setQuery] = useState("");
-  const [, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
 
   const q = query.trim().toLowerCase();
   const stock = groupStock(products, items, location).filter(
@@ -31,6 +32,8 @@ export default function App() {
     })
     .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))
     .slice(0, 8);
+
+  const sheetProduct = openId === null ? undefined : byId.get(openId);
 
   return (
     <div className="app">
@@ -56,6 +59,14 @@ export default function App() {
       <aside className="side" aria-label="Scanner">
         <div className="side-h"><h2>Scanning</h2></div>
       </aside>
+      {sheetProduct && (
+        <ItemSheet
+          product={sheetProduct}
+          items={items.filter((i) => i.product_id === sheetProduct.id)}
+          onClose={() => setOpenId(null)}
+          onEdit={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }
