@@ -125,6 +125,10 @@ legend{font-size:13px;font-weight:600;margin-bottom:8px}
 .unit .ctrls select,.unit .ctrls input{border:1px solid #d9d9de;border-radius:8px;padding:8px;background:#fff;width:100%}
 .unit .btns{display:flex;gap:8px}
 .err{color:var(--bad);font-size:13px;margin:0 0 10px}
+textarea{width:100%;border:1px solid #d9d9de;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+code{background:var(--row);border-radius:4px;padding:1px 5px;font-size:12px}
+.csvres{font-size:13px;margin:10px 0 0;padding-left:18px}
+.csvres li{margin-bottom:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 @media (max-width:880px){

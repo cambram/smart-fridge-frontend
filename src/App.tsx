@@ -4,6 +4,7 @@ import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
 import ScanPanel from "./components/ScanPanel";
 import AddItemDialog from "./components/AddItemDialog";
+import CsvImportDialog from "./components/CsvImportDialog";
 import Library from "./components/Library";
 import PendingQueue from "./components/PendingQueue";
 import ProductForm from "./components/ProductForm";
@@ -23,6 +24,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"inventory" | "pending" | "library">("inventory");
   const [openId, setOpenId] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
 
@@ -76,7 +78,7 @@ export default function App() {
             </div>
           </>
         ) : tab === "library" ? (
-          <div className="scroll"><Library products={products.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} onEdit={setEditId} /></div>
+          <div className="scroll"><Library products={products.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} onEdit={setEditId} onImport={() => setImporting(true)} /></div>
         ) : (
           <div className="scroll"><PendingQueue pending={pending} items={items} onEdit={setEditId} /></div>
         )}
@@ -106,6 +108,7 @@ export default function App() {
         />
       )}
       {adding && <AddItemDialog products={products} onClose={() => setAdding(false)} onAdded={notify} />}
+      {importing && <CsvImportDialog products={products} onClose={() => setImporting(false)} />}
       <Toast msg={toast} onDone={clearToast} />
     </div>
   );
