@@ -108,7 +108,7 @@ export default function App() {
         />
       )}
       {adding && <AddItemDialog products={products} onClose={() => setAdding(false)} onAdded={notify} />}
-      {importing && <CsvImportDialog products={products} onClose={() => setImporting(false)} />}
+      {importing && <CsvImportDialog notify={notify} onClose={() => setImporting(false)} />}
       <Toast msg={toast} onDone={clearToast} />
     </div>
   );

@@ -1,30 +1,38 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseNutritionCsv } from "./csv.ts";
+import { CSV_TEMPLATE, parseProductCsv } from "./csv.ts";
 
-const H = "id,kcal_100g,protein_100g,carbs_100g,fat_100g,pack_size_g";
-const ids = new Set([1, 2, 3]);
+test("template parses to one complete product", () => {
+  assert.deepEqual(parseProductCsv(CSV_TEMPLATE), {
+    rows: [{
+      line: 2,
+      body: {
+        barcode: "6001234567890", name: "Milk, full cream 2L", brand: "Clover", default_location: "fridge",
+        kcal_100g: 64, protein_100g: 3.3, carbs_100g: 4.8, fat_100g: 3.4, pack_size_g: 2000,
+      },
+    }],
+  });
+});
 
-test("updates, skips unknown id and bad number, keeps empty cells out of the patch", () => {
-  const r = parseNutritionCsv(`${H}\r\n1,135,8.5,9,7,\n2,250,4,30,12,300\n99,1,1,1,1,\n3,abc,1,1,1,1\n`, ids);
-  assert.deepEqual("rows" in r && r.rows, [
-    { line: 2, id: 1, patch: { kcal_100g: 135, protein_100g: 8.5, carbs_100g: 9, fat_100g: 7 } },
-    { line: 3, id: 2, patch: { kcal_100g: 250, protein_100g: 4, carbs_100g: 30, fat_100g: 12, pack_size_g: 300 } },
-    { line: 4, skip: "id 99 not found" },
-    { line: 5, skip: "kcal_100g not a number" },
+test("any column order, optional cells left out, quotes and BOM handled", () => {
+  const r = parseProductCsv('﻿Name,Barcode,Location\r\n"Say ""cheese""",111,Freezer\n\nBread,222,\n');
+  assert.deepEqual(r, {
+    rows: [
+      { line: 2, body: { barcode: "111", name: 'Say "cheese"', default_location: "freezer" } },
+      { line: 4, body: { barcode: "222", name: "Bread" } },
+    ],
+  });
+});
+
+test("bad rows are skipped with a reason, good rows kept", () => {
+  const r = parseProductCsv("barcode,name,location,kcal_100g\n,Salt,,\n6.00123E+12,Milk,,\n3,,,\n4,Ice,garage,\n5,Jam,,abc\n6,Oats,pantry,370\n");
+  assert.deepEqual("rows" in r && r.rows.map((x) => ("skip" in x ? x.skip.split(" ")[0] : x.body.barcode)), [
+    "no", "barcode", "no", "location", "kcal_100g", "6",
   ]);
 });
 
-test("header is required", () => {
-  assert.ok("error" in parseNutritionCsv("1,2,3,4,5,6", ids));
-  assert.ok("error" in parseNutritionCsv("", ids));
-});
-
-test("negative, empty-row and short-row cases", () => {
-  const r = parseNutritionCsv(`${H}\n1,-5\n2,,,,,\n3,10`, ids);
-  assert.deepEqual("rows" in r && r.rows, [
-    { line: 2, skip: "kcal_100g not a number" },
-    { line: 3, skip: "no values to update" },
-    { line: 4, id: 3, patch: { kcal_100g: 10 } },
-  ]);
+test("header must name barcode and name, and only known columns", () => {
+  assert.ok("error" in parseProductCsv(""));
+  assert.ok("error" in parseProductCsv("barcode,brand\n1,x"));
+  assert.ok("error" in parseProductCsv("barcode,name,expiry\n1,x,2027-01-01"));
 });

@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api } from "../api/client";
-import type { Product } from "../api/queries";
-import { CSV_COLUMNS, parseNutritionCsv } from "../csv";
+import { ApiError, api } from "../api/client";
+import { CSV_COLUMNS, CSV_TEMPLATE, parseProductCsv } from "../csv";
 import { useModal } from "./useModal";
 
-type Line = { line: number; ok: boolean; text: string };
+type Line = { line: number; ok: boolean; exists?: boolean; text: string };
+const TEMPLATE_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(CSV_TEMPLATE)}`;
 
-export default function CsvImportDialog({ products, onClose }: { products: Product[]; onClose: () => void }) {
+type Props = { onClose: () => void; notify: (text: string, kind?: "ok" | "bad") => void };
+
+export default function CsvImportDialog({ onClose, notify }: Props) {
   const ref = useModal();
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -19,22 +21,30 @@ export default function CsvImportDialog({ products, onClose }: { products: Produ
     e.preventDefault();
     setError("");
     setReport(null);
-    const parsed = parseNutritionCsv(text, new Set(products.map((p) => p.id)));
+    const parsed = parseProductCsv(text);
     if ("error" in parsed) return setError(parsed.error);
     setBusy(true);
-    const names = new Map(products.map((p) => [p.id, p.name]));
     const out: Line[] = [];
     for (const r of parsed.rows) {
       if ("skip" in r) { out.push({ line: r.line, ok: false, text: `skipped: ${r.skip}` }); continue; }
       try {
-        await api("PATCH", `/products/${r.id}`, r.patch);
-        out.push({ line: r.line, ok: true, text: `updated #${r.id} ${names.get(r.id) ?? ""}` });
+        await api("POST", "/products", r.body);
+        out.push({ line: r.line, ok: true, text: `added ${r.body.name}` });
       } catch (err) {
-        out.push({ line: r.line, ok: false, text: `skipped: ${(err as Error).message}` });
+        // The server normalises the barcode first, so this also catches repeats within the file.
+        const exists = err instanceof ApiError && err.message === "barcode already exists";
+        out.push({ line: r.line, ok: false, exists, text: exists ? `skipped: ${r.body.barcode} already in library` : `skipped: ${(err as Error).message}` });
       }
     }
     setReport(out);
     setBusy(false);
+    const added = out.filter((l) => l.ok).length;
+    const existing = out.filter((l) => l.exists).length;
+    const invalid = out.length - added - existing;
+    notify(
+      [`${added} added`, existing && `${existing} skipped (already in library)`, invalid && `${invalid} skipped (invalid)`].filter(Boolean).join(" · "),
+      added ? "ok" : "bad",
+    );
     void qc.invalidateQueries();
   }
 
@@ -43,13 +53,14 @@ export default function CsvImportDialog({ products, onClose }: { products: Produ
     <dialog ref={ref} onClose={onClose}>
       <form onSubmit={submit}>
         <div className="dlg-h">
-          <h3>Import nutrition (CSV)</h3>
+          <h3>Import products (CSV)</h3>
           <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}>✕</button>
         </div>
         <div className="dlg-b">
           <p className="hint" style={{ fontSize: 13 }}>
-            Products must already exist. Use the <b>#id</b> shown in the library. Columns: <code>{CSV_COLUMNS.join(",")}</code>.
-            Leave a cell empty to keep the current value.
+            One product per line. <b>barcode</b> and <b>name</b> are required; leave other cells empty if unknown.
+            Location is fridge, freezer or pantry. Nutrition is per 100 g. Barcodes already in the library are skipped.{" "}
+            <a href={TEMPLATE_HREF} download="library-template.csv">Download template</a>
           </p>
           {error && <p className="err" role="alert">{error}</p>}
           <label className="f">CSV
@@ -58,7 +69,7 @@ export default function CsvImportDialog({ products, onClose }: { products: Produ
           <input type="file" accept=".csv,text/csv" aria-label="Choose a CSV file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
           {report && (
             <ul className="csvres" aria-live="polite">
-              <li><b>{done} updated, {report.length - done} skipped.</b></li>
+              <li><b>{done} added, {report.length - done} skipped.</b></li>
               {report.map((l) => (
                 <li key={l.line} style={{ color: l.ok ? "var(--ok)" : "var(--bad)" }}>Line {l.line}: {l.text}</li>
               ))}
