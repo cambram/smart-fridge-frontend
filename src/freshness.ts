@@ -1,7 +1,9 @@
 import type { InventoryItem, Location, Product } from "./api/queries.ts";
 
 export type Freshness = "ok" | "warn" | "bad" | "none" | "frozen"; // none = no expiry date entered
-export type ProductStock = { product: Product; items: InventoryItem[]; soonest: Date | null; frozen: boolean };
+type Pill = { freshness: Freshness; label: string };
+/** `first` is the item due soonest (null when all are frozen or undated); `due` is its time, Infinity when null. */
+export type ProductStock = { product: Product; items: InventoryItem[]; first: InventoryItem | null; due: number; frozen: boolean };
 
 /** Below -18 °C food keeps indefinitely, so a frozen item's printed expiry no longer applies. */
 export const isFrozen = (i: InventoryItem) => i.location === "freezer";
@@ -31,7 +33,40 @@ export function freshnessLabel(days: number | null): string {
   return `${days} days left`;
 }
 
-/** One entry per product that has stock, optionally limited to one location, soonest expiry first. */
+/** Cooked leftovers keep 3 to 4 days in the fridge. */
+const LEFTOVER_DAYS = 4;
+export const isLeftover = (p: Product) => p.status === "leftover";
+
+/** Calendar days since `since`: 0 on the same local day. */
+export function daysOld(since: string, now = Date.now()): number {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  return Math.round((day(now) - day(Date.parse(since))) / DAY);
+}
+
+export const ageFreshness = (days: number): Freshness => (days >= LEFTOVER_DAYS ? "bad" : days >= 2 ? "warn" : "ok");
+export const ageLabel = (days: number) => (days === 0 ? "Made today" : `${days} day${days > 1 ? "s" : ""} old`);
+
+/** When to eat an item by: the printed expiry, or LEFTOVER_DAYS after a leftover went in. Null when frozen or undated. */
+export function dueAt(item: InventoryItem, product: Product): number | null {
+  if (isFrozen(item)) return null;
+  if (isLeftover(product)) return Date.parse(item.scanned_in_at) + LEFTOVER_DAYS * DAY;
+  return item.expires_at ? Date.parse(item.expires_at) : null;
+}
+
+export function itemFreshness(item: InventoryItem, product: Product): Pill {
+  if (isFrozen(item)) return { freshness: "frozen", label: "Frozen" };
+  if (isLeftover(product)) {
+    const d = daysOld(item.scanned_in_at);
+    return { freshness: ageFreshness(d), label: ageLabel(d) };
+  }
+  const d = daysLeft(item.expires_at);
+  return { freshness: freshness(d), label: freshnessLabel(d) };
+}
+
+/** One entry per product that has stock, optionally limited to one location, soonest due first. */
 export function groupStock(products: Product[], items: InventoryItem[], location?: Location): ProductStock[] {
   const byProduct = new Map<number, InventoryItem[]>();
   for (const it of items) {
@@ -42,12 +77,20 @@ export function groupStock(products: Product[], items: InventoryItem[], location
   for (const product of products) {
     const its = byProduct.get(product.id);
     if (!its) continue;
-    const times = its.flatMap((i) => (i.expires_at && !isFrozen(i) ? [new Date(i.expires_at).getTime()] : []));
-    stock.push({ product, items: its, soonest: times.length ? new Date(Math.min(...times)) : null, frozen: its.every(isFrozen) });
+    let first: InventoryItem | null = null;
+    let due = Infinity;
+    for (const it of its) {
+      const t = dueAt(it, product);
+      if (t !== null && t < due) [first, due] = [it, t];
+    }
+    stock.push({ product, items: its, first, due, frozen: its.every(isFrozen) });
   }
   // Undated and frozen products sort last.
-  return stock.sort((a, b) => (a.soonest?.getTime() ?? Infinity) - (b.soonest?.getTime() ?? Infinity));
+  return stock.sort((a, b) => a.due - b.due);
 }
 
-export const stockFreshness = (s: ProductStock): Freshness => (s.frozen ? "frozen" : freshness(daysLeft(s.soonest)));
-export const stockLabel = (s: ProductStock) => (s.frozen ? "Frozen" : freshnessLabel(daysLeft(s.soonest)));
+/** The pill for a product row: its soonest-due item. */
+export function stockFreshness(s: ProductStock): Pill {
+  if (s.first) return itemFreshness(s.first, s.product);
+  return s.frozen ? { freshness: "frozen", label: "Frozen" } : { freshness: "none", label: freshnessLabel(null) };
+}

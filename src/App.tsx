@@ -4,6 +4,7 @@ import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
 import ScanPanel from "./components/ScanPanel";
 import AddItemDialog from "./components/AddItemDialog";
+import LeftoverDialog from "./components/LeftoverDialog";
 import CsvImportDialog from "./components/CsvImportDialog";
 import Library from "./components/Library";
 import PendingQueue from "./components/PendingQueue";
@@ -12,7 +13,7 @@ import InventoryList, { type SoonEntry } from "./components/InventoryList";
 import Toast, { type ToastMsg } from "./components/Toast";
 import { downloadCsv, inventoryCsv } from "./csv";
 import { cap } from "./format";
-import { daysLeft, freshness, groupStock, isFrozen } from "./freshness";
+import { dueAt, groupStock, isLeftover, itemFreshness } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
 
 const FILTERS: (Location | "all")[] = ["all", "fridge", "freezer", "pantry"];
@@ -27,6 +28,7 @@ export default function App() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [addingLeftover, setAddingLeftover] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
 
   const [toast, setToast] = useState<ToastMsg | null>(null);
@@ -41,15 +43,14 @@ export default function App() {
   const soon: SoonEntry[] = items
     .flatMap((i) => {
       const product = byId.get(i.product_id);
-      const f = freshness(daysLeft(i.expires_at));
-      return product && i.expires_at && !isFrozen(i) && (f === "warn" || f === "bad")
-        ? [{ product, location: i.location, scannedInAt: i.scanned_in_at, expiresAt: i.expires_at }]
-        : [];
+      const f = product && itemFreshness(i, product).freshness;
+      return product && (f === "warn" || f === "bad") ? [{ product, item: i }] : [];
     })
-    .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))
+    .sort((a, b) => dueAt(a.item, a.product)! - dueAt(b.item, b.product)!)
     .slice(0, 8);
 
   const pending = products.filter((p) => p.status === "pending");
+  const library = products.filter((p) => !isLeftover(p));
   const sheetProduct = openId === null ? undefined : byId.get(openId);
   const editProduct = editId === null ? undefined : byId.get(editId);
 
@@ -73,14 +74,15 @@ export default function App() {
                   {cap(l)}<small>{l === "all" ? items.length : items.filter((i) => i.location === l).length}</small>
                 </button>
               ))}
-              <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => downloadCsv("inventory.csv", inventoryCsv(items, products))}>Export CSV</button>
+              <button className="btn sm primary" style={{ marginLeft: "auto" }} onClick={() => setAddingLeftover(true)}>＋ Leftovers</button>
+              <button className="btn sm" onClick={() => downloadCsv("inventory.csv", inventoryCsv(items, products))}>Export CSV</button>
             </nav>
             <div className="scroll">
               <InventoryList title={cap(location)} stock={stock} soon={soon} searching={!!q} onOpen={setOpenId} />
             </div>
           </>
         ) : tab === "library" ? (
-          <div className="scroll"><Library products={products.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} all={products} onEdit={setEditId} onImport={() => setImporting(true)} /></div>
+          <div className="scroll"><Library products={library.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} all={library} onEdit={setEditId} onImport={() => setImporting(true)} /></div>
         ) : (
           <div className="scroll"><PendingQueue pending={pending} items={items} onEdit={setEditId} /></div>
         )}
@@ -110,6 +112,7 @@ export default function App() {
         />
       )}
       {adding && <AddItemDialog products={products} onClose={() => setAdding(false)} onAdded={notify} />}
+      {addingLeftover && <LeftoverDialog onClose={() => setAddingLeftover(false)} onAdded={notify} />}
       {importing && <CsvImportDialog notify={notify} onClose={() => setImporting(false)} />}
       <Toast msg={toast} onDone={clearToast} />
     </div>

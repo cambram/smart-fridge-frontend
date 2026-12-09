@@ -165,6 +165,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leftovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Leftover
+         * @description A one-off dish: its own leftover product (kept out of the library) and one item.
+         */
+        post: operations["add_leftover_api_leftovers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory/{item_id}/consume": {
         parameters: {
             query?: never;
@@ -270,6 +290,13 @@ export interface components {
          * @enum {string}
          */
         ItemStatus: "in_stock" | "consumed" | "discarded" | "voided";
+        /** LeftoverCreate */
+        LeftoverCreate: {
+            /** Name */
+            name: string;
+            /** @default fridge */
+            location: components["schemas"]["Location"];
+        };
         /**
          * Location
          * @enum {string}
@@ -387,7 +414,7 @@ export interface components {
          * ProductStatus
          * @enum {string}
          */
-        ProductStatus: "complete" | "pending";
+        ProductStatus: "complete" | "pending" | "leftover";
         /** ProductUpdate */
         ProductUpdate: {
             /** Name */
@@ -874,6 +901,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InventoryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_leftover_api_leftovers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeftoverCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItem"];
                 };
             };
             /** @description Validation Error */

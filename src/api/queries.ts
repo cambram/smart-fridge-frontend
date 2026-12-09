@@ -50,6 +50,8 @@ export const useUndo = () => useAction(() => api<Schemas["UndoOut"]>("POST", "/s
 export const useDeleteProduct = () => useAction((id: number) => api<null>("DELETE", `/products/${id}`));
 export const useCreateProduct = () =>
   useAction((body: ProductPatch & { name: string; barcode?: string }) => api<Product>("POST", "/products", body));
+export const useAddLeftover = () =>
+  useAction((body: { name: string; location: Location }) => api<InventoryItem>("POST", "/leftovers", body));
 export const useAddItems = () =>
   useAction((body: { product_id: number; location?: Location; qty: number; expires_at?: string }) =>
     api<InventoryItem[]>("POST", "/inventory", body));
