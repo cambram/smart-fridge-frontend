@@ -15,13 +15,13 @@ import { cap } from "./format";
 import { daysLeft, freshness, groupStock, isFrozen } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
 
-const LOCATIONS: Location[] = ["fridge", "freezer", "pantry"];
+const FILTERS: (Location | "all")[] = ["all", "fridge", "freezer", "pantry"];
 
 export default function App() {
   const live = useLiveEvents();
   const products = useProducts().data ?? [];
   const items = useInventory().data ?? [];
-  const [location, setLocation] = useState<Location>("fridge");
+  const [location, setLocation] = useState<Location | "all">("all");
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"inventory" | "pending" | "library">("inventory");
   const [openId, setOpenId] = useState<number | null>(null);
@@ -34,7 +34,7 @@ export default function App() {
   const clearToast = useCallback(() => setToast(null), []);
 
   const q = query.trim().toLowerCase();
-  const stock = groupStock(products, items, location).filter(
+  const stock = groupStock(products, items, location === "all" ? undefined : location).filter(
     (s) => !q || `${s.product.name} ${s.product.brand ?? ""}`.toLowerCase().includes(q),
   );
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -68,9 +68,9 @@ export default function App() {
         {tab === "inventory" ? (
           <>
             <nav className="chips" aria-label="Location">
-              {LOCATIONS.map((l) => (
+              {FILTERS.map((l) => (
                 <button key={l} className="chip" aria-pressed={l === location} onClick={() => setLocation(l)}>
-                  {cap(l)}<small>{items.filter((i) => i.location === l).length}</small>
+                  {cap(l)}<small>{l === "all" ? items.length : items.filter((i) => i.location === l).length}</small>
                 </button>
               ))}
               <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => downloadCsv("inventory.csv", inventoryCsv(items, products))}>Export CSV</button>
