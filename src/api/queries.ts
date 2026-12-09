@@ -26,7 +26,7 @@ export const useProducts = () => useQuery({ queryKey: ["products"], queryFn: () 
 export const useInventory = () =>
   useQuery({ queryKey: ["inventory"], queryFn: () => api<InventoryItem[]>("GET", "/inventory?status=in_stock") });
 export const useScanEvents = () =>
-  useQuery({ queryKey: ["scan-events"], queryFn: () => api<ScanEvent[]>("GET", "/scan-events?limit=20") });
+  useQuery({ queryKey: ["scan-events"], queryFn: () => api<ScanEvent[]>("GET", "/scan-events?limit=10") });
 export const useMode = () => useQuery({ queryKey: ["mode"], queryFn: () => api<{ mode: Mode }>("GET", "/mode") });
 export const useHealth = () =>
   useQuery({ queryKey: ["health"], queryFn: () => api<Health>("GET", "/health"), refetchInterval: 15_000 });

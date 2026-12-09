@@ -16,6 +16,7 @@ import { cap } from "./format";
 import { dueAt, groupStock, isLeftover, itemFreshness } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
 
+type Tab = "inventory" | "scan" | "library" | "pending";
 const FILTERS: (Location | "all")[] = ["all", "fridge", "freezer", "pantry"];
 
 export default function App() {
@@ -24,7 +25,7 @@ export default function App() {
   const items = useInventory().data ?? [];
   const [location, setLocation] = useState<Location | "all">("all");
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<"inventory" | "pending" | "library">("inventory");
+  const [tab, setTab] = useState<Tab>("inventory");
   const [openId, setOpenId] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -55,7 +56,7 @@ export default function App() {
   const editProduct = editId === null ? undefined : byId.get(editId);
 
   return (
-    <div className="app">
+    <div className="app" data-tab={tab}>
       <section className="main" aria-label="Inventory">
         <Header live={live} />
         {tab !== "pending" && (
@@ -66,7 +67,7 @@ export default function App() {
             </label>
           </div>
         )}
-        {tab === "inventory" ? (
+        {tab === "inventory" || tab === "scan" ? (
           <>
             <nav className="chips" aria-label="Location">
               {FILTERS.map((l) => (
@@ -74,8 +75,8 @@ export default function App() {
                   {cap(l)}<small>{l === "all" ? items.length : items.filter((i) => i.location === l).length}</small>
                 </button>
               ))}
-              <button className="btn sm primary" style={{ marginLeft: "auto" }} onClick={() => setAddingLeftover(true)}>＋ Leftovers</button>
-              <button className="btn sm" onClick={() => downloadCsv("inventory.csv", inventoryCsv(items, products))}>Export CSV</button>
+              <button className="btn sm primary fab" style={{ marginLeft: "auto" }} onClick={() => setAddingLeftover(true)}>＋ Leftovers</button>
+              <button className="btn sm csv" onClick={() => downloadCsv("inventory.csv", inventoryCsv(items, products))}>Export CSV</button>
             </nav>
             <div className="scroll">
               <InventoryList title={cap(location)} stock={stock} soon={soon} searching={!!q} onOpen={setOpenId} />
@@ -88,6 +89,7 @@ export default function App() {
         )}
         <nav className="bottom" aria-label="Sections">
           <button className="tab" aria-current={tab === "inventory" ? "page" : undefined} onClick={() => setTab("inventory")}>Inventory</button>
+          <button className="tab tab-scan" aria-current={tab === "scan" ? "page" : undefined} onClick={() => setTab("scan")}>Scan</button>
           <button className="tab" aria-current={tab === "library" ? "page" : undefined} onClick={() => setTab("library")}>Library</button>
           <button className="tab" aria-current={tab === "pending" ? "page" : undefined} onClick={() => setTab("pending")}>
             Needs details {pending.length > 0 && <span className="badge">{pending.length}</span>}

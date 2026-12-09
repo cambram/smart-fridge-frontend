@@ -16,7 +16,7 @@ export default function Header({ live }: { live: "live" | "offline" }) {
   const dot = { connected: "", disabled: "grey", disconnected: "off" }[scanner];
 
   return (
-    <>
+    <div className="hdr">
       <header className="top">
         <span className="status" title="Scanner connection">
           <span className={`dot ${dot}`} />
@@ -41,6 +41,6 @@ export default function Header({ live }: { live: "live" | "offline" }) {
           <b>Scanner not detected.</b> Check the USB cable on the Pi. You can still type barcodes in the scan box.
         </div>
       )}
-    </>
+    </div>
   );
 }
