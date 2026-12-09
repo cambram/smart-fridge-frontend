@@ -7,9 +7,14 @@ import { cap, dateToIso } from "../format";
 import { useModal } from "./useModal";
 
 const LOCATIONS: Location[] = ["fridge", "freezer", "pantry"];
+// [field, label, input units per stored unit]. SA labels print energy in kJ; we store kcal (1 kcal = 4.2 kJ).
 const NUTRITION = [
-  ["kcal_100g", "kcal"], ["protein_100g", "Protein (g)"], ["carbs_100g", "Carbs (g)"], ["fat_100g", "Fat (g)"], ["pack_size_g", "Pack size (g)"],
+  ["kcal_100g", "Energy (kJ)", 4.2], ["protein_100g", "Protein (g)", 1], ["carbs_100g", "Carbs (g)", 1],
+  ["fat_100g", "Fat (g)", 1], ["pack_size_g", "Pack size (g)", 1],
 ] as const;
+// Unit fields pass through untouched; converted ones round (kcal to 0.1, kJ to whole numbers).
+const toStored = (v: number, unit: number) => (unit === 1 ? v : Math.round((v / unit) * 10) / 10);
+const toInput = (v: number, unit: number) => (unit === 1 ? v : Math.round(v * unit));
 
 type Props = { product: Product; items: InventoryItem[]; onClose: () => void };
 
@@ -30,7 +35,7 @@ export default function ProductForm({ product, items, onClose }: Props) {
     const name = str("name");
     if (!name) return setError("Give the product a name so you can find it later.");
     const patch: ProductPatch = { name, brand: str("brand"), default_location: str("default_location") as Location };
-    for (const [k] of NUTRITION) patch[k] = str(k) === "" ? null : Math.max(0, Number(str(k)));
+    for (const [k, , unit] of NUTRITION) patch[k] = str(k) === "" ? null : toStored(Math.max(0, Number(str(k))), unit);
     try {
       await update.mutateAsync({ id: product.id, ...patch });
       const expiry = str("expires_at");
@@ -80,9 +85,9 @@ export default function ProductForm({ product, items, onClose }: Props) {
           <fieldset>
             <legend>Nutrition per 100 g <span style={{ fontWeight: 400, color: "var(--mute)" }}>— optional</span></legend>
             <div className="grid2">
-              {NUTRITION.map(([k, label]) => (
+              {NUTRITION.map(([k, label, unit]) => (
                 <label className="f" key={k}>{label}
-                  <input name={k} type="number" min="0" step="any" defaultValue={product[k] ?? ""} />
+                  <input name={k} type="number" min="0" step="any" defaultValue={product[k] == null ? "" : toInput(product[k], unit)} />
                 </label>
               ))}
             </div>
