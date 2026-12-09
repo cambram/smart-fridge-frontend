@@ -5,6 +5,7 @@ import type { components } from "./types";
 type Schemas = components["schemas"];
 export type Location = Schemas["Location"];
 export type Mode = Schemas["Mode"];
+export type Unit = Schemas["Unit"];
 export type ScanOutcome = Schemas["ScanOutcome"];
 // The generated schema marks these optional (SQLModel defaults); the API always returns them.
 export type Product = Schemas["Product"] & { id: number } & Required<
@@ -16,7 +17,7 @@ export type ProductPatch = Partial<
   Pick<
     Product,
     | "name" | "brand" | "kcal_100g" | "protein_100g" | "carbs_100g" | "fat_100g" | "pack_size_g"
-    | "default_location"
+    | "default_location" | "unit"
   >
 >;
 export type Health = { status: string; db: string; mode: Mode; scanner?: "connected" | "disconnected" | "disabled" };

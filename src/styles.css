@@ -120,7 +120,12 @@ label.f input,label.f select{border:1px solid #d9d9de;border-radius:10px;padding
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
 fieldset{border:0;padding:0;margin:0 0 4px}
-legend{font-size:13px;font-weight:600;margin-bottom:8px}
+legend{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.seg{display:inline-flex;background:var(--chip);border-radius:9px;padding:2px}
+.seg label{position:relative;padding:4px 14px;border-radius:7px;font-size:12px;color:var(--mute);cursor:pointer}
+.seg input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.seg label:has(:checked){background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg label:has(:focus-visible){outline:2px solid var(--ink)}
 .unit{background:var(--row);border-radius:12px;padding:12px;margin-bottom:10px}
 .unit .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:8px}
 .unit .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}

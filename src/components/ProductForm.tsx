@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from "react";
 import {
   useDeleteProduct, useUpdateItem, useUpdateProduct,
-  type InventoryItem, type Location, type Product, type ProductPatch,
+  type InventoryItem, type Location, type Product, type ProductPatch, type Unit,
 } from "../api/queries";
 import { cap, dateToIso } from "../format";
 import { useModal } from "./useModal";
 
 const LOCATIONS: Location[] = ["fridge", "freezer", "pantry"];
+const UNITS: Unit[] = ["g", "ml"];
 // [field, label, input units per stored unit]. SA labels print energy in kJ; we store kcal (1 kcal = 4.2 kJ).
 const NUTRITION = [
   ["kcal_100g", "Energy (kJ)", 4.2], ["protein_100g", "Protein (g)", 1], ["carbs_100g", "Carbs (g)", 1],
-  ["fat_100g", "Fat (g)", 1], ["pack_size_g", "Pack size (g)", 1],
+  ["fat_100g", "Fat (g)", 1], ["pack_size_g", "Pack size", 1],
 ] as const;
 // Unit fields pass through untouched; converted ones round (kcal to 0.1, kJ to whole numbers).
 const toStored = (v: number, unit: number) => (unit === 1 ? v : Math.round((v / unit) * 10) / 10);
@@ -21,6 +22,7 @@ type Props = { product: Product; items: InventoryItem[]; onClose: () => void };
 export default function ProductForm({ product, items, onClose }: Props) {
   const ref = useModal();
   const [error, setError] = useState("");
+  const [unit, setUnit] = useState<Unit>(product.unit ?? "g");
   const update = useUpdateProduct();
   const del = useDeleteProduct();
   const updateItem = useUpdateItem();
@@ -34,7 +36,7 @@ export default function ProductForm({ product, items, onClose }: Props) {
     const str = (k: string) => String(f.get(k) ?? "").trim();
     const name = str("name");
     if (!name) return setError("Give the product a name so you can find it later.");
-    const patch: ProductPatch = { name, brand: str("brand"), default_location: str("default_location") as Location };
+    const patch: ProductPatch = { name, brand: str("brand"), default_location: str("default_location") as Location, unit };
     for (const [k, , unit] of NUTRITION) patch[k] = str(k) === "" ? null : toStored(Math.max(0, Number(str(k))), unit);
     try {
       await update.mutateAsync({ id: product.id, ...patch });
@@ -83,10 +85,19 @@ export default function ProductForm({ product, items, onClose }: Props) {
             </label>
           )}
           <fieldset>
-            <legend>Nutrition per 100 g <span style={{ fontWeight: 400, color: "var(--mute)" }}>— optional</span></legend>
+            <legend>
+              <span>Nutrition per 100 {unit} <span style={{ fontWeight: 400, color: "var(--mute)" }}>— optional</span></span>
+              <span className="seg" role="radiogroup" aria-label="Measured in">
+                {UNITS.map((u) => (
+                  <label key={u}>
+                    <input type="radio" name="unit" value={u} checked={unit === u} onChange={() => setUnit(u)} />{u}
+                  </label>
+                ))}
+              </span>
+            </legend>
             <div className="grid2">
               {NUTRITION.map(([k, label, unit]) => (
-                <label className="f" key={k}>{label}
+                <label className="f" key={k}>{k === "pack_size_g" ? `Pack size (${unit})` : label}
                   <input name={k} type="number" min="0" step="any" defaultValue={product[k] == null ? "" : toInput(product[k], unit)} />
                 </label>
               ))}

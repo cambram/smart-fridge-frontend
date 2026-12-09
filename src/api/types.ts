@@ -116,7 +116,11 @@ export interface paths {
         };
         /** List Products */
         get: operations["list_products_api_products_get"];
-        put?: never;
+        /**
+         * Upsert Product
+         * @description CSV import: update the product with this barcode, or create it. Fields left out keep their value.
+         */
+        put: operations["upsert_product_api_products_put"];
         /** Create Product */
         post: operations["create_product_api_products_post"];
         delete?: never;
@@ -300,6 +304,8 @@ export interface components {
             fat_100g?: number | null;
             /** Pack Size G */
             pack_size_g?: number | null;
+            /** @default g */
+            unit: components["schemas"]["Unit"];
             /** @default fridge */
             default_location: components["schemas"]["Location"];
             /** @default pending */
@@ -331,6 +337,8 @@ export interface components {
             fat_100g?: number | null;
             /** Pack Size G */
             pack_size_g?: number | null;
+            /** @default g */
+            unit: components["schemas"]["Unit"];
             default_location?: components["schemas"]["Location"] | null;
             /** Barcode */
             barcode?: string | null;
@@ -355,6 +363,7 @@ export interface components {
             fat_100g?: number | null;
             /** Pack Size G */
             pack_size_g?: number | null;
+            unit?: components["schemas"]["Unit"];
             default_location?: components["schemas"]["Location"];
             status?: components["schemas"]["ProductStatus"];
             /**
@@ -395,6 +404,8 @@ export interface components {
             fat_100g?: number | null;
             /** Pack Size G */
             pack_size_g?: number | null;
+            /** @default g */
+            unit: components["schemas"]["Unit"];
             default_location?: components["schemas"]["Location"] | null;
         };
         /** ScanEventOut */
@@ -446,6 +457,11 @@ export interface components {
             /** Item Id */
             item_id: number;
         };
+        /**
+         * Unit
+         * @enum {string}
+         */
+        Unit: "g" | "ml";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -663,6 +679,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_product_api_products_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
                 };
             };
             /** @description Validation Error */

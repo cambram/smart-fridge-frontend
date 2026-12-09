@@ -2,7 +2,8 @@ import type { InventoryItem, Product } from "./api/queries.ts";
 import type { components } from "./api/types";
 import { localDate } from "./format.ts";
 
-type ProductCreate = components["schemas"]["ProductCreate"];
+// openapi-typescript marks defaulted fields required; the API defaults unit to g, and an upsert without it keeps the current unit.
+type ProductCreate = Omit<components["schemas"]["ProductCreate"], "unit"> & Partial<Pick<components["schemas"]["ProductCreate"], "unit">>;
 
 export const CSV_COLUMNS = [
   "barcode", "name", "brand", "location", "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "pack_size_g",
