@@ -1,14 +1,16 @@
 import type { Product } from "../api/queries";
+import { downloadCsv, libraryCsv } from "../csv";
 import { ago, cap, initials } from "../format";
 
-type Props = { products: Product[]; onEdit: (id: number) => void; onImport: () => void };
+type Props = { products: Product[]; all: Product[]; onEdit: (id: number) => void; onImport: () => void };
 
-export default function Library({ products, onEdit, onImport }: Props) {
+export default function Library({ products, all, onEdit, onImport }: Props) {
   const sorted = [...products].sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
       <div className="section-h"><span>Library · {sorted.length}</span>
-        <button className="btn sm" onClick={onImport}>Import CSV</button></div>
+        <span><button className="btn sm" onClick={() => downloadCsv("library.csv", libraryCsv(all))}>Export CSV</button>{" "}
+        <button className="btn sm" onClick={onImport}>Import CSV</button></span></div>
       <p className="hint">Every barcode you've scanned. Tap one to change its name, usual location or nutrition.</p>
       {sorted.length === 0 && <div className="empty"><b>No products</b>Nothing matches.</div>}
       <div className="list">

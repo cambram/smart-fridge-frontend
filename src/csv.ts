@@ -1,4 +1,6 @@
+import type { InventoryItem, Product } from "./api/queries.ts";
 import type { components } from "./api/types";
+import { localDate } from "./format.ts";
 
 type ProductCreate = components["schemas"]["ProductCreate"];
 
@@ -65,4 +67,34 @@ export function parseProductCsv(text: string): { rows: CsvRow[] } | { error: str
     return { line, body };
   });
   return { rows };
+}
+
+type Cell = string | number | null | undefined;
+
+/** RFC 4180 text: cells with commas, quotes or newlines are quoted. */
+export const toCsv = (rows: Cell[][]) =>
+  rows.map((r) => r.map((c) => { const v = String(c ?? ""); return /[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v; }).join(",")).join("\r\n") + "\r\n";
+
+/** The whole library in the import format, so an edited export re-imports as an update. */
+export const libraryCsv = (products: Product[]) =>
+  toCsv([[...CSV_COLUMNS], ...products.map((p) => CSV_COLUMNS.map((c) => (c === "location" ? p.default_location : p[c])))]);
+
+/** One row per pack in stock. */
+export function inventoryCsv(items: InventoryItem[], products: Product[]) {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return toCsv([
+    ["barcode", "name", "brand", "location", "scanned_in", "expires", "frozen_since"],
+    ...items.map((i) => {
+      const p = byId.get(i.product_id);
+      return [p?.barcode, p?.name, p?.brand, i.location, localDate(i.scanned_in_at), i.expires_at && localDate(i.expires_at), i.frozen_at && localDate(i.frozen_at)];
+    }),
+  ]);
+}
+
+export function downloadCsv(filename: string, text: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

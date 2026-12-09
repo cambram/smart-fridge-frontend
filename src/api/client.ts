@@ -1,7 +1,7 @@
 export class ApiError extends Error {}
 
 // FastAPI errors: {detail: "text"} or {detail: [{msg, loc}]} for 422 validation.
-function detailText(body: unknown, fallback: string): string {
+export function detailText(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {

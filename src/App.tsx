@@ -10,6 +10,7 @@ import PendingQueue from "./components/PendingQueue";
 import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
 import Toast, { type ToastMsg } from "./components/Toast";
+import { downloadCsv, inventoryCsv } from "./csv";
 import { cap } from "./format";
 import { daysLeft, freshness, groupStock, isFrozen } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
@@ -72,13 +73,14 @@ export default function App() {
                   {cap(l)}<small>{items.filter((i) => i.location === l).length}</small>
                 </button>
               ))}
+              <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => downloadCsv("inventory.csv", inventoryCsv(items, products))}>Export CSV</button>
             </nav>
             <div className="scroll">
               <InventoryList title={cap(location)} stock={stock} soon={soon} searching={!!q} onOpen={setOpenId} />
             </div>
           </>
         ) : tab === "library" ? (
-          <div className="scroll"><Library products={products.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} onEdit={setEditId} onImport={() => setImporting(true)} /></div>
+          <div className="scroll"><Library products={products.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} all={products} onEdit={setEditId} onImport={() => setImporting(true)} /></div>
         ) : (
           <div className="scroll"><PendingQueue pending={pending} items={items} onEdit={setEditId} /></div>
         )}
