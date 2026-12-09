@@ -53,6 +53,18 @@ export default function ItemSheet({ product, items, onClose, onEdit }: Props) {
                     {LOCATIONS.map((l) => <option key={l} value={l}>{cap(l)}</option>)}
                   </select>
                 </label>
+                {leftover && (
+                  <label>
+                    <span className="sr">Date made</span>
+                    <input
+                      type="date"
+                      key={it.scanned_in_at}
+                      max={localDate(new Date().toISOString())}
+                      defaultValue={localDate(it.scanned_in_at)}
+                      onChange={(e) => e.target.value && run(update.mutateAsync({ id: it.id, scanned_in_at: dateToIso(e.target.value) }))}
+                    />
+                  </label>
+                )}
                 {!leftover && <label className={frozen ? "na" : undefined} title={frozen ? "Expiry doesn't apply while frozen" : undefined}>
                   <span className="sr">Expiry date{frozen ? " (doesn't apply while frozen)" : ""}</span>
                   <input

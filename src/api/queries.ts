@@ -42,7 +42,7 @@ export const useScan = () => useAction((barcode: string) => api<ScanOutcome>("PO
 export const useConsume = () => useAction((id: number) => api<InventoryItem>("POST", `/inventory/${id}/consume`));
 export const useDiscard = () => useAction((id: number) => api<InventoryItem>("POST", `/inventory/${id}/discard`));
 export const useUpdateItem = () =>
-  useAction(({ id, ...patch }: { id: number; location?: Location; expires_at?: string }) =>
+  useAction(({ id, ...patch }: { id: number; location?: Location; expires_at?: string; scanned_in_at?: string }) =>
     api<InventoryItem>("PATCH", `/inventory/${id}`, patch));
 export const useUpdateProduct = () =>
   useAction(({ id, ...patch }: { id: number } & ProductPatch) => api<Product>("PATCH", `/products/${id}`, patch));
