@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useInventory, useProducts, type Location } from "./api/queries";
+import { useInventory, useMeals, useProducts, type Location } from "./api/queries";
 import Header from "./components/Header";
 import ItemSheet from "./components/ItemSheet";
 import ScanPanel from "./components/ScanPanel";
@@ -7,6 +7,8 @@ import AddItemDialog from "./components/AddItemDialog";
 import LeftoverDialog from "./components/LeftoverDialog";
 import CsvImportDialog from "./components/CsvImportDialog";
 import Library from "./components/Library";
+import Meals from "./components/Meals";
+import MealDialog from "./components/MealDialog";
 import PendingQueue from "./components/PendingQueue";
 import ProductForm from "./components/ProductForm";
 import InventoryList, { type SoonEntry } from "./components/InventoryList";
@@ -16,13 +18,15 @@ import { cap } from "./format";
 import { dueAt, groupStock, isLeftover, itemFreshness } from "./freshness";
 import { useLiveEvents } from "./useLiveEvents";
 
-type Tab = "inventory" | "scan" | "library" | "pending";
+type Tab = "inventory" | "scan" | "library" | "meals" | "pending";
+const FIND: Partial<Record<Tab, string>> = { library: "Find a product…", meals: "Find a meal…" };
 const FILTERS: (Location | "all")[] = ["all", "fridge", "freezer", "pantry"];
 
 export default function App() {
   const live = useLiveEvents();
   const products = useProducts().data ?? [];
   const items = useInventory().data ?? [];
+  const meals = useMeals().data ?? [];
   const [location, setLocation] = useState<Location | "all">("all");
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Tab>("inventory");
@@ -31,6 +35,7 @@ export default function App() {
   const [adding, setAdding] = useState(false);
   const [addingLeftover, setAddingLeftover] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
+  const [mealId, setMealId] = useState<number | "new" | null>(null);
 
   const [toast, setToast] = useState<ToastMsg | null>(null);
   const notify = (text: string, kind: "ok" | "bad" = "ok") => setToast({ text, kind, n: Date.now() });
@@ -63,7 +68,7 @@ export default function App() {
           <div className="searchrow">
             <label className="search">
               <span className="sr">Search</span>
-              <input placeholder={tab === "library" ? "Find a product…" : "Find an item…"} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input placeholder={FIND[tab] ?? "Find an item…"} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
           </div>
         )}
@@ -84,6 +89,8 @@ export default function App() {
           </>
         ) : tab === "library" ? (
           <div className="scroll"><Library products={library.filter((p) => !q || `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(q))} all={library} onEdit={setEditId} onImport={() => setImporting(true)} /></div>
+        ) : tab === "meals" ? (
+          <div className="scroll"><Meals meals={meals.filter((m) => !q || m.name.toLowerCase().includes(q))} products={products} onEdit={setMealId} notify={notify} /></div>
         ) : (
           <div className="scroll"><PendingQueue pending={pending} items={items} onEdit={setEditId} /></div>
         )}
@@ -91,6 +98,7 @@ export default function App() {
           <button className="tab" aria-current={tab === "inventory" ? "page" : undefined} onClick={() => setTab("inventory")}>Inventory</button>
           <button className="tab tab-scan" aria-current={tab === "scan" ? "page" : undefined} onClick={() => setTab("scan")}>Scan</button>
           <button className="tab" aria-current={tab === "library" ? "page" : undefined} onClick={() => setTab("library")}>Library</button>
+          <button className="tab" aria-current={tab === "meals" ? "page" : undefined} onClick={() => setTab("meals")}>Meals</button>
           <button className="tab" aria-current={tab === "pending" ? "page" : undefined} onClick={() => setTab("pending")}>
             Needs details {pending.length > 0 && <span className="badge">{pending.length}</span>}
           </button>
@@ -115,6 +123,15 @@ export default function App() {
       )}
       {adding && <AddItemDialog products={products} onClose={() => setAdding(false)} onAdded={notify} />}
       {addingLeftover && <LeftoverDialog onClose={() => setAddingLeftover(false)} onAdded={notify} />}
+      {mealId !== null && (
+        <MealDialog
+          key={mealId}
+          meal={meals.find((m) => m.id === mealId)}
+          products={library}
+          onClose={() => setMealId(null)}
+          notify={notify}
+        />
+      )}
       {importing && <CsvImportDialog notify={notify} onClose={() => setImporting(false)} />}
       <Toast msg={toast} onDone={clearToast} />
     </div>

@@ -137,6 +137,11 @@ textarea{width:100%;border:1px solid #d9d9de;border-radius:10px;padding:10px 12p
 code{background:var(--row);border-radius:4px;padding:1px 5px;font-size:12px}
 .csvres{font-size:13px;margin:10px 0 0;padding-left:18px}
 .csvres li{margin-bottom:3px}
+.pick{width:22px;height:22px;justify-self:center;accent-color:var(--accent)}
+label.name{cursor:pointer}
+.row.meal-item{grid-template-columns:38px 1fr 64px 40px}
+.meal-item input{border:1px solid #d9d9de;border-radius:8px;padding:8px;width:100%;background:#fff}
+.picker{max-height:240px;overflow:auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 @media (max-width:880px){
@@ -164,7 +169,7 @@ code{background:var(--row);border-radius:4px;padding:1px 5px;font-size:12px}
   .chips{padding:4px 12px 10px}
   .csv{display:none}
   .fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;padding:13px 20px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-  .bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff}
+  .bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff}
   .tab{justify-content:center;flex-wrap:wrap;gap:4px;min-height:56px;border-radius:0;background:none;padding:6px 2px;font-size:12px;text-align:center;color:var(--mute)}
   .tab-scan{display:inline-flex}
   .tab{position:relative}

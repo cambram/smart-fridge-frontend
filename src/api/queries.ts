@@ -12,6 +12,8 @@ export type Product = Schemas["Product"] & { id: number } & Required<
   Pick<Schemas["ProductOut"], "times_scanned" | "last_scanned_at" | "in_stock">
 >;
 export type ScanEvent = Schemas["ScanEventOut"];
+export type Meal = Schemas["MealOut"];
+export type MealItem = Schemas["MealItem"];
 export type InventoryItem = Schemas["InventoryItem"] & { id: number; scanned_in_at: string };
 export type ProductPatch = Partial<
   Pick<
@@ -27,6 +29,7 @@ export const useInventory = () =>
   useQuery({ queryKey: ["inventory"], queryFn: () => api<InventoryItem[]>("GET", "/inventory?status=in_stock") });
 export const useScanEvents = () =>
   useQuery({ queryKey: ["scan-events"], queryFn: () => api<ScanEvent[]>("GET", "/scan-events?limit=10") });
+export const useMeals = () => useQuery({ queryKey: ["meals"], queryFn: () => api<Meal[]>("GET", "/meals") });
 export const useMode = () => useQuery({ queryKey: ["mode"], queryFn: () => api<{ mode: Mode }>("GET", "/mode") });
 export const useHealth = () =>
   useQuery({ queryKey: ["health"], queryFn: () => api<Health>("GET", "/health"), refetchInterval: 15_000 });
@@ -55,3 +58,7 @@ export const useAddLeftover = () =>
 export const useAddItems = () =>
   useAction((body: { product_id: number; location?: Location; qty: number; expires_at?: string }) =>
     api<InventoryItem[]>("POST", "/inventory", body));
+export const useSaveMeal = () =>
+  useAction(({ id, ...body }: { id?: number; name: string; items: MealItem[] }) =>
+    api<Meal>(id ? "PUT" : "POST", id ? `/meals/${id}` : "/meals", body));
+export const useDeleteMeal = () => useAction((id: number) => api<null>("DELETE", `/meals/${id}`));

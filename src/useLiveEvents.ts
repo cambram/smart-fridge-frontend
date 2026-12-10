@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-const EVENTS = ["item_added", "item_removed", "item_updated", "product_pending", "product_updated", "mode_changed"];
+const EVENTS = ["item_added", "item_removed", "item_updated", "product_pending", "product_updated", "mode_changed", "meal_updated"];
 
 /** One EventSource for the app. Any event, and every (re)connect, refetches everything. */
 export function useLiveEvents(): "live" | "offline" {
